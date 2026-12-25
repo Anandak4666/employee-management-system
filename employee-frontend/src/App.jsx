@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 
 const API_URL = "http://127.0.0.1:5000/employees";
@@ -17,6 +16,7 @@ function App() {
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const [showRecords, setShowRecords] = useState(false); // hidden by default
 
   // READ - Get all employees
   const fetchEmployees = async () => {
@@ -61,10 +61,7 @@ function App() {
         salary: Number(form.salary),
       };
 
-      const url = editingId
-        ? `${API_URL}/${editingId}`
-        : API_URL;
-
+      const url = editingId ? `${API_URL}/${editingId}` : API_URL;
       const method = editingId ? "PUT" : "POST";
 
       const response = await fetch(url, {
@@ -96,8 +93,27 @@ function App() {
     }
   };
 
+  // Ask for an ID and find that employee
+  const findEmployee = (action) => {
+    setMessage("");
+
+    const id = window.prompt(`Enter Employee ID to ${action}:`);
+    if (id === null) return null; // Cancel was clicked
+
+    const employee = employees.find((emp) => String(emp.id) === id.trim());
+
+    if (!employee) {
+      setMessage("Employee not found");
+    }
+
+    return employee;
+  };
+
   // EDIT - Load employee into form
-  const handleEdit = (employee) => {
+  const handleEdit = () => {
+    const employee = findEmployee("edit");
+    if (!employee) return;
+
     setForm({
       name: employee.name || "",
       email: employee.email || "",
@@ -107,24 +123,21 @@ function App() {
     });
 
     setEditingId(employee.id);
-    setMessage("");
-
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
   };
 
   // DELETE
-  const handleDelete = async (id) => {
+  const handleDelete = async () => {
+    const employee = findEmployee("delete");
+    if (!employee) return;
+
     const confirmDelete = window.confirm(
-      "Are you sure you want to delete this employee?"
+      `Are you sure you want to delete ${employee.name}?`
     );
 
     if (!confirmDelete) return;
 
     try {
-      const response = await fetch(`${API_URL}/${id}`, {
+      const response = await fetch(`${API_URL}/${employee.id}`, {
         method: "DELETE",
       });
 
@@ -136,7 +149,7 @@ function App() {
 
       setMessage("Employee deleted successfully!");
 
-      if (editingId === id) {
+      if (editingId === employee.id) {
         setForm(emptyForm);
         setEditingId(null);
       }
@@ -216,6 +229,26 @@ function App() {
           {editingId ? "Update Employee" : "Add Employee"}
         </button>
 
+        <button
+          type="button"
+          onClick={() => setShowRecords(!showRecords)}
+          style={styles.readButton}
+        >
+          {showRecords ? "Hide" : "Read"}
+        </button>
+
+        <button type="button" onClick={handleEdit} style={styles.editButton}>
+          Edit
+        </button>
+
+        <button
+          type="button"
+          onClick={handleDelete}
+          style={styles.deleteButton}
+        >
+          Delete
+        </button>
+
         {editingId && (
           <button
             type="button"
@@ -229,61 +262,56 @@ function App() {
 
       {message && <p style={styles.message}>{message}</p>}
 
-      <h2>Employee Records</h2>
+      {showRecords && (
+        <>
+          <h2>Employee Records</h2>
 
-      {loading ? (
-        <p>Loading employees...</p>
-      ) : employees.length === 0 ? (
-        <p>No employees found. Add your first employee!</p>
-      ) : (
-        <div style={styles.tableContainer}>
-          <table style={styles.table}>
-            <thead>
-              <tr>
-                <th style={styles.th}>ID</th>
-                <th style={styles.th}>Name</th>
-                <th style={styles.th}>Email</th>
-                <th style={styles.th}>Department</th>
-                <th style={styles.th}>Designation</th>
-                <th style={styles.th}>Salary</th>
-                <th style={styles.th}>Actions</th>
-              </tr>
-            </thead>
+          {loading ? (
+            <p>Loading employees...</p>
+          ) : employees.length === 0 ? (
+            <p>No employees found. Add your first employee!</p>
+          ) : (
+            <div style={styles.tableContainer}>
+              <table style={styles.table}>
+                <thead>
+                  <tr>
+                    <th style={styles.th}>ID</th>
+                    <th style={styles.th}>Name</th>
+                    <th style={styles.th}>Email</th>
+                    <th style={styles.th}>Department</th>
+                    <th style={styles.th}>Designation</th>
+                    <th style={styles.th}>Salary</th>
+                  </tr>
+                </thead>
 
-            <tbody>
-              {employees.map((employee) => (
-                <tr key={employee.id}>
-                  <td style={styles.td}>{employee.id}</td>
-                  <td style={styles.td}>{employee.name}</td>
-                  <td style={styles.td}>{employee.email}</td>
-                  <td style={styles.td}>{employee.department}</td>
-                  <td style={styles.td}>{employee.designation}</td>
-                  <td style={styles.td}>{employee.salary}</td>
-
-                  <td style={styles.td}>
-                    <button
-                      onClick={() => handleEdit(employee)}
-                      style={styles.editButton}
-                    >
-                      Edit
-                    </button>
-
-                    <button
-                      onClick={() => handleDelete(employee.id)}
-                      style={styles.deleteButton}
-                    >
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                <tbody>
+                  {employees.map((employee) => (
+                    <tr key={employee.id}>
+                      <td style={styles.td}>{employee.id}</td>
+                      <td style={styles.td}>{employee.name}</td>
+                      <td style={styles.td}>{employee.email}</td>
+                      <td style={styles.td}>{employee.department}</td>
+                      <td style={styles.td}>{employee.designation}</td>
+                      <td style={styles.td}>{employee.salary}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
 }
+
+const button = {
+  padding: "12px 20px",
+  color: "white",
+  border: "none",
+  borderRadius: "5px",
+  cursor: "pointer",
+};
 
 const styles = {
   container: {
@@ -308,22 +336,11 @@ const styles = {
     borderRadius: "5px",
     flex: "1 1 200px",
   },
-  addButton: {
-    padding: "12px 20px",
-    backgroundColor: "#198754",
-    color: "white",
-    border: "none",
-    borderRadius: "5px",
-    cursor: "pointer",
-  },
-  cancelButton: {
-    padding: "12px 20px",
-    backgroundColor: "#6c757d",
-    color: "white",
-    border: "none",
-    borderRadius: "5px",
-    cursor: "pointer",
-  },
+  addButton: { ...button, backgroundColor: "#198754" },
+  readButton: { ...button, backgroundColor: "#17365D" },
+  editButton: { ...button, backgroundColor: "#0d6efd" },
+  deleteButton: { ...button, backgroundColor: "#dc3545" },
+  cancelButton: { ...button, backgroundColor: "#6c757d" },
   message: {
     padding: "10px",
     backgroundColor: "#e8f5e9",
@@ -347,24 +364,6 @@ const styles = {
     padding: "12px",
     border: "1px solid #ddd",
     textAlign: "center",
-  },
-  editButton: {
-    backgroundColor: "#0d6efd",
-    color: "white",
-    border: "none",
-    padding: "7px 12px",
-    margin: "3px",
-    borderRadius: "4px",
-    cursor: "pointer",
-  },
-  deleteButton: {
-    backgroundColor: "#dc3545",
-    color: "white",
-    border: "none",
-    padding: "7px 12px",
-    margin: "3px",
-    borderRadius: "4px",
-    cursor: "pointer",
   },
 };
 
